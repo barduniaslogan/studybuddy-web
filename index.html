@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StudyBuddy</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+  :root{
+    --bg-grad-1:#0b1227; --bg-grad-2:#1a1b3a;
+    --bg:#0f172a; --panel:#111827; --panel-2:#1f2937;
+    --text:#e5e7eb; --muted:#9ca3af;
+    --primary:#6366f1; --primary-hover:#4f46e5; --accent:#22d3ee;
+    --good:#10b981; --bad:#ef4444; --warn:#f59e0b;
+    --border:#334155;
+  }
+  body.light{
+    --bg-grad-1:#f1f5f9; --bg-grad-2:#e0e7ff;
+    --bg:#ffffff; --panel:#ffffff; --panel-2:#f1f5f9;
+    --text:#0f172a; --muted:#475569;
+    --primary:#4f46e5; --primary-hover:#4338ca; --accent:#0891b2;
+    --good:#059669; --bad:#dc2626; --warn:#d97706;
+    --border:#cbd5e1;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:linear-gradient(135deg,var(--bg-grad-1) 0%,var(--bg-grad-2) 100%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen,Ubuntu,Cantarell,sans-serif;min-height:100vh;transition:background .3s,color .3s}
+  header{padding:28px 16px 12px;text-align:center;position:relative}
+  header h1{margin:0;font-size:2rem;letter-spacing:.5px}
+  header h1 .logo{background:linear-gradient(135deg,#818cf8,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+  header p{margin:6px 0 0;color:var(--muted)}
+  .header-tools{position:absolute;top:18px;right:18px;display:flex;gap:8px}
+  .icon-btn{background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:8px 10px;cursor:pointer;font-size:.9rem;transition:.2s}
+  .icon-btn:hover{border-color:var(--primary)}
+  .icon-btn.active{border-color:var(--good);background:rgba(16,185,129,.12)}
+  main{max-width:1040px;margin:0 auto;padding:16px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+  .card h2{margin:0 0 12px;font-size:1.15rem}
+  .card h3{margin:16px 0 8px;font-size:1rem}
+  .muted{color:var(--muted);font-size:.92rem}
+  label{display:block;font-weight:600;margin:8px 0 6px}
+  textarea,input[type="text"],input[type="number"],input[type="password"],select{
+    width:100%;background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:10px;
+    padding:12px;font-size:1rem;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s;
+  }
+  textarea:focus,input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(99,102,241,.25)}
+  textarea{min-height:130px;resize:vertical}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row > *{flex:1;min-width:200px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--primary);color:#fff;border:none;
+       border-radius:10px;padding:11px 16px;font-size:.98rem;font-weight:600;cursor:pointer;transition:background .2s,transform .05s}
+  .btn:hover{background:var(--primary-hover)}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+  .btn.ghost:hover{border-color:var(--primary)}
+  .btn.good{background:var(--good)}
+  .btn.bad{background:var(--bad)}
+  .btn.warn{background:var(--warn)}
+  .btn.sm{padding:7px 11px;font-size:.85rem}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+  .chip{background:var(--panel-2);border:1px solid var(--border);border-radius:999px;padding:8px 14px;cursor:pointer;user-select:none;transition:.2s;display:inline-flex;align-items:center;gap:8px}
+  .chip:hover{border-color:var(--primary)}
+  .chip.selected{background:rgba(99,102,241,.2);border-color:var(--primary)}
+  body.light .chip.selected{background:rgba(79,70,229,.12)}
+  .chip input{accent-color:var(--primary)}
+  .file-drop{border:2px dashed var(--border);border-radius:12px;padding:20px;text-align:center;transition:.2s;cursor:pointer}
+  .file-drop:hover, .file-drop.drag{border-color:var(--primary);background:rgba(99,102,241,.08)}
+  .file-drop input{display:none}
+  .status{margin-top:10px;font-size:.9rem;color:var(--muted)}
+  .quiz-question{font-size:1.18rem;font-weight:600;margin:8px 0 18px;line-height:1.45}
+  .badge{display:inline-block;background:rgba(34,211,238,.15);color:var(--accent);border:1px solid rgba(34,211,238,.3);
+         border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:600;margin-right:8px;text-transform:uppercase;letter-spacing:.5px}
+  .options{display:flex;flex-direction:column;gap:10px}
+  .option{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;cursor:pointer;transition:.15s;display:flex;align-items:center;gap:10px}
+  .option:hover{border-color:var(--primary)}
+  .option.selected{border-color:var(--primary);background:rgba(99,102,241,.15)}
+  .option.correct{border-color:var(--good);background:rgba(16,185,129,.18)}
+  .option.wrong{border-color:var(--bad);background:rgba(239,68,68,.18)}
+  .option .key{font-size:.75rem;background:var(--panel);border:1px solid var(--border);padding:2px 7px;border-radius:6px;font-weight:700;color:var(--muted)}
+  .feedback{margin-top:16px;padding:14px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2)}
+  .feedback.correct{border-color:var(--good);background:rgba(16,185,129,.1)}
+  .feedback.incorrect{border-color:var(--bad);background:rgba(239,68,68,.1)}
+  .feedback h3{margin:0 0 6px;font-size:1.05rem}
+  .context{margin-top:8px;padding:10px;border-left:3px solid var(--accent);background:var(--panel);border-radius:0 8px 8px 0;font-size:.92rem}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .stats{display:flex;gap:12px;flex-wrap:wrap}
+  .stat{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;flex:1;min-width:120px;text-align:center}
+  .stat .num{font-size:1.5rem;font-weight:700;color:var(--accent)}
+  .stat .lbl{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .hidden{display:none!important}
+  .progress{height:6px;background:var(--panel-2);border-radius:999px;overflow:hidden;margin-top:6px}
+  .progress>div{height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));width:0%;transition:width .3s}
+  .rating{display:flex;gap:8px;margin-top:12px;align-items:center;font-size:.9rem;color:var(--muted)}
+  .rating button{background:transparent;border:1px solid var(--border);border-radius:8px;padding:5px 10px;cursor:pointer;color:var(--text);font-size:1rem}
+  .rating button:hover{border-color:var(--primary)}
+  .rating button.active.up{background:rgba(16,185,129,.18);border-color:var(--good)}
+  .rating button.active.down{background:rgba(239,68,68,.18);border-color:var(--bad)}
+  .timer{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:4px 10px;font-weight:700;font-family:ui-monospace,monospace;font-size:.9rem}
+  .timer.low{color:var(--bad);border-color:var(--bad)}
+  footer{text-align:center;padding:24px 16px;color:var(--muted);font-size:.85rem}
+  .source-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .source-item{display:flex;align-items:center;gap:10px;padding:10px;background:var(--panel-2);border:1px solid var(--border);border-radius:10px}
+  .source-item input[type=checkbox]{width:auto;margin:0;accent-color:var(--primary)}
+  .source-item .meta{flex:1;font-size:.9rem}
+  .source-item .name{font-weight:600}
+  .source-item .sub{color:var(--muted);font-size:.8rem}
+  .q-list{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding-right:4px}
+  .q-item{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:12px}
+  .q-item .q-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .q-item .q-prompt{flex:1}
+  .q-item textarea,.q-item input{margin-top:6px;font-size:.9rem}
+  .kbd{background:var(--panel-2);border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font-family:ui-monospace,monospace;font-size:.8rem}
+  .tabbar{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--border);overflow-x:auto}
+  .tab{padding:10px 14px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;color:var(--muted);font-weight:600;font-size:.95rem}
+  .tab.active{color:var(--text);border-color:var(--primary)}
+  .card-title-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  details{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-top:10px}
+  details summary{cursor:pointer;font-weight:600}
+  details[open]{padding-bottom:14px}
+  .flash-card{background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:28px;min-height:180px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:1.2rem;line-height:1.5;cursor:pointer;transition:.2s;position:relative}
+  .flash-card:hover{border-color:var(--primary)}
+  .flash-card .tap-hint{position:absolute;bottom:8px;right:12px;font-size:.75rem;color:var(--muted)}
+  .flash-buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .flash-buttons .btn{width:100%;padding:10px 4px;font-size:.9rem;display:flex;flex-direction:column;gap:2px}
+  .flash-buttons .btn small{font-weight:400;opacity:.85;font-size:.7rem}
+  .pill{display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:999px;background:var(--panel-2);border:1px solid var(--border);color:var(--muted)}
+  .warn-banner{background:rgba(245,158,11,.1);border:1px solid var(--warn);color:var(--warn);padding:8px 12px;border-radius:8px;margin-top:10px;font-size:.9rem}
+  .api-banner{background:rgba(16,185,129,.08);border:1px solid var(--good);color:var(--good);padding:8px 12px;border-radius:8px;margin-top:10px;font-size:.9rem;display:flex;align-items:center;gap:8px}
+  .key-input-row{display:flex;gap:8px;align-items:stretch}
+  .key-input-row input{flex:1}
+  @media print {
+    body{background:#fff!important;color:#000!important;font-size:11pt}
+    .no-print, header, footer, .tabbar, .btn, .icon-btn, .actions, .file-drop, .chips, textarea, input, select{display:none!important}
+    .card{border:none;box-shadow:none;background:#fff;padding:0;margin:0 0 12px 0}
+    .print-question{page-break-inside:avoid;margin-bottom:14px}
+    .print-question h4{margin:0 0 4px}
+    .options li{margin:2px 0}
+  }
+  @media (max-width:640px){
+    header h1{font-size:1.55rem}
+    .quiz-question{font-size:1.05rem}
+    .flash-buttons{grid-template-columns:repeat(2,1fr)}
+    .header-tools{position:static;justify-content:center;margin-top:10px}
+  }
+</style>
+</head>
+<body>
+<header>
+<h1><span class="logo">StudyBuddy</span></h1>
+<p>Upload your notes, pick your question types, and start studying.</p>
+<div class="header-tools no-print">
+  <button class="icon-btn" id="settingsBtn" title="Settings">⚙️</button>
+  <button class="icon-btn" id="themeBtn" title="Toggle theme">🌓</button>
+  <button class="icon-btn" id="helpBtn" title="Keyboard shortcuts">⌨️</button>
+</div>
+</header>
+<main>
+
+<!-- TABS -->
+<div class="tabbar no-print" id="tabbar">
+  <div class="tab active" data-view="setup">Study material</div>
+  <div class="tab" data-view="review">Review questions</div>
+  <div class="tab" data-view="quiz">Quiz</div>
+  <div class="tab" data-view="flash">Flashcards</div>
+  <div class="tab" data-view="saved">Saved</div>
+  <div class="tab" data-view="results">Results</div>
+</div>
+
+<!-- VIEW: SETUP -->
+<section id="view-setup">
+<div class="card">
+  <div class="card-title-row">
+    <h2>1. Add your study material</h2>
+    <span class="pill" id="libraryCount">0 sources saved</span>
+  </div>
+  <p class="muted">Upload .txt, .pdf, or .docx — or paste text. You can add multiple sources; everything stays on your device.</p>
+
+  <div class="file-drop" id="dropZone">
+    <div style="font-size:2rem;margin-bottom:6px">📄</div>
+    <div><strong>Click to upload</strong> or drag &amp; drop one or more files</div>
+    <div class="muted" style="margin-top:4px">Supports .txt, .pdf, .docx</div>
+    <input type="file" id="fileInput" accept=".txt,.pdf,.docx,text/plain,application/pdf" multiple />
+  </div>
+  <div class="status" id="fileStatus"></div>
+
+  <details id="pasteDetails">
+    <summary>Or paste text directly</summary>
+    <label for="pasteTitle" style="margin-top:10px">Title (optional)</label>
+    <input type="text" id="pasteTitle" placeholder="e.g. Biology — Chapter 3" />
+    <label for="pasteText">Text</label>
+    <textarea id="pasteText" placeholder="Paste your notes here..."></textarea>
+    <button class="btn sm" id="addPasteBtn" style="margin-top:8px">Add to library</button>
+  </details>
+
+  <h3>Your library</h3>
+  <div id="sourceList" class="source-list"></div>
+  <p class="muted" id="noSources">No sources yet. Add one above to get started.</p>
+</div>
+
+<div class="card">
+  <h2>2. Pick your question modes</h2>
+  <p class="muted">Select one or more types — StudyBuddy will mix them while you study.</p>
+  <div class="chips" id="modeChips">
+    <label class="chip selected"><input type="checkbox" value="mcq" checked /> Multiple choice</label>
+    <label class="chip selected"><input type="checkbox" value="short" checked /> Short answer</label>
+    <label class="chip"><input type="checkbox" value="fill" /> Fill in the blank</label>
+    <label class="chip"><input type="checkbox" value="tf" /> True / false</label>
+    <label class="chip"><input type="checkbox" value="calc" /> Calculation</label>
+  </div>
+
+  <div class="row" style="margin-top:14px">
+    <div>
+      <label for="numQuestions">Number of questions</label>
+      <input type="number" id="numQuestions" min="1" max="200" value="10" />
+    </div>
+    <div>
+      <label for="difficulty">Difficulty</label>
+      <select id="difficulty">
+        <option value="easy">Easy</option>
+        <option value="medium" selected>Medium</option>
+        <option value="hard">Hard</option>
+      </select>
+    </div>
+    <div>
+      <label for="timerMode">Timer</label>
+      <select id="timerMode">
+        <option value="off" selected>Off</option>
+        <option value="per-30">30 sec per question</option>
+        <option value="per-60">60 sec per question</option>
+        <option value="per-120">2 min per question</option>
+        <option value="total-5">5 min total</option>
+        <option value="total-10">10 min total</option>
+        <option value="total-20">20 min total</option>
+      </select>
+    </div>
+  </div>
+
+  <details>
+    <summary>Advanced: section selection</summary>
+    <p class="muted" style="margin-top:8px">Pick specific sections from each selected source. Sections are detected from paragraph breaks and headings.</p>
+    <div id="sectionList"></div>
+    <button class="btn sm ghost" id="refreshSectionsBtn" style="margin-top:8px">Refresh sections</button>
+  </details>
+
+  <div id="aiBanner" class="api-banner hidden">
+    🤖 <span>AI mode active — questions will be generated using OpenAI.</span>
+    <button class="btn sm ghost" id="aiBannerSettings" style="margin-left:auto">Change</button>
+  </div>
+
+  <div class="actions">
+    <button class="btn" id="generateBtn">Generate questions →</button>
+    <button class="btn ghost" id="importBtn">Import shared quiz (.json)</button>
+    <input type="file" id="importInput" accept=".json,application/json" style="display:none" />
+  </div>
+  <div class="status" id="genStatus"></div>
+</div>
+</section>
+
+<!-- VIEW: REVIEW QUESTIONS -->
+<section id="view-review" class="hidden">
+<div class="card">
+  <div class="card-title-row">
+    <h2>Review &amp; edit generated questions</h2>
+    <span class="pill" id="reviewCount">0 questions</span>
+  </div>
+  <p class="muted">Edit, remove, or reshuffle before starting. Changes stay with this quiz.</p>
+  <div id="qList" class="q-list"></div>
+  <div class="actions">
+    <button class="btn" id="startQuizBtn">Start quiz →</button>
+    <button class="btn ghost" id="startFlashBtn">Study as flashcards</button>
+    <button class="btn ghost" id="regenBtn">Regenerate all</button>
+    <button class="btn ghost" id="exportQuizBtn">Export quiz (.json)</button>
+    <button class="btn ghost" id="printBtn">Print worksheet</button>
+  </div>
+</div>
+</section>
+
+<!-- VIEW: QUIZ -->
+<section id="view-quiz" class="hidden">
+<div class="card" id="quizCard">
+  <div class="card-title-row">
+    <h2 id="quizTitle">Question 1</h2>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="timer hidden" id="timerDisplay">0:00</div>
+      <div class="muted" id="quizCounter"></div>
+    </div>
+  </div>
+  <div class="progress"><div id="progressBar"></div></div>
+
+  <div style="margin-top:16px">
+    <div class="quiz-question" id="questionText"></div>
+    <div id="answerArea"></div>
+    <div class="actions" id="mainActions">
+      <button class="btn" id="submitBtn">Submit answer <span class="kbd" style="margin-left:6px">⏎</span></button>
+      <button class="btn ghost" id="skipBtn">Skip <span class="kbd" style="margin-left:6px">S</span></button>
+    </div>
+    <div id="feedbackBox"></div>
+    <div class="rating hidden" id="ratingBox">
+          Rate this question:
+      <button id="rateUp" title="Save to favorites">👍</button>
+      <button id="rateDown" title="Mark as bad — exclude from missed review">👎</button>
+      <span class="muted" id="rateStatus"></span>
+    </div>
+    <div class="actions hidden" id="nextActions">
+      <button class="btn" id="nextBtn">Next question → <span class="kbd" style="margin-left:6px">N</span></button>
+      <button class="btn ghost" id="endBtn">End session</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- VIEW: FLASHCARDS -->
+<section id="view-flash" class="hidden">
+<div class="card">
+  <div class="card-title-row">
+    <h2 id="flashTitle">Flashcard 1</h2>
+    <div class="muted" id="flashCounter"></div>
+  </div>
+  <div class="progress"><div id="flashProgress"></div></div>
+  <div class="flash-card" id="flashFace" style="margin-top:14px">
+    <div id="flashContent"></div>
+    <div class="tap-hint">Click / press Space to flip</div>
+  </div>
+  <div class="flash-buttons hidden" id="flashButtons">
+    <button class="btn bad" data-rate="1">Again<small>&lt; 1 min</small></button>
+    <button class="btn warn" data-rate="2">Hard<small>~ 6 min</small></button>
+    <button class="btn" data-rate="3">Good<small>~ 10 min</small></button>
+    <button class="btn good" data-rate="4">Easy<small>~ 4 days</small></button>
+  </div>
+  <div class="actions">
+    <button class="btn ghost" id="flashEndBtn">End session</button>
+  </div>
+</div>
+</section>
+
+<!-- VIEW: SAVED -->
+<section id="view-saved" class="hidden">
+<div class="card">
+  <h2>⭐ Saved favorites</h2>
+  <p class="muted">Questions you thumbs-up'd during study. Use them to build a custom quiz.</p>
+  <div id="favList" class="q-list"></div>
+  <div class="actions">
+    <button class="btn" id="quizFavBtn">Quiz me on favorites</button>
+    <button class="btn ghost" id="exportFavBtn">Export favorites (.json)</button>
+    <button class="btn ghost bad" id="clearFavBtn">Clear all favorites</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>📜 Session history</h2>
+  <p class="muted">Recent quiz sessions, stored on this device.</p>
+  <div id="histList" class="q-list"></div>
+  <div class="actions">
+    <button class="btn ghost" id="exportHistBtn">Export history (.csv)</button>
+    <button class="btn ghost bad" id="clearHistBtn">Clear history</button>
+  </div>
+</div>
+</section>
+
+<!-- VIEW: RESULTS -->
+<section id="view-results" class="hidden">
+<div class="card">
+  <h2>Session results</h2>
+  <div class="stats" id="statsArea"></div>
+  <div class="actions" style="margin-top:16px">
+    <button class="btn warn hidden" id="reviewMissedBtn">Review missed questions</button>
+    <button class="btn" id="restartBtn">Study again</button>
+    <button class="btn ghost" id="exportResultsBtn">Export results (.csv)</button>
+    <button class="btn ghost" id="newMaterialBtn">Back to material</button>
+  </div>
+  <details style="margin-top:12px" open>
+    <summary>All questions from this session</summary>
+    <div id="reviewList" class="q-list" style="margin-top:10px"></div>
+  </details>
+</div>
+</section>
+
+<!-- VIEW: HELP (lightweight) -->
+<section id="view-help" class="hidden no-print">
+<div class="card">
+  <div class="card-title-row">
+    <h2>Keyboard shortcuts</h2>
+    <button class="btn sm ghost" id="closeHelp">Close</button>
+  </div>
+  <ul style="line-height:1.8">
+    <li><span class="kbd">1</span>–<span class="kbd">9</span> — pick an MCQ / T-F option</li>
+    <li><span class="kbd">Enter</span> — submit answer</li>
+    <li><span class="kbd">N</span> or <span class="kbd">→</span> — next question</li>
+    <li><span class="kbd">S</span> — skip question</li>
+    <li><span class="kbd">Space</span> — flip flashcard / reveal answer</li>
+    <li><span class="kbd">U</span> — thumbs up current question</li>
+    <li><span class="kbd">D</span> — thumbs down current question</li>
+    <li><span class="kbd">T</span> — toggle theme</li>
+    <li><span class="kbd">Esc</span> — end current session</li>
+  </ul>
+</div>
+</section>
+
+<!-- VIEW: SETTINGS -->
+<section id="view-settings" class="hidden no-print">
+<div class="card">
+  <div class="card-title-row">
+    <h2>⚙️ Settings</h2>
+    <button class="btn sm ghost" id="closeSettings">Close</button>
+  </div>
+
+  <h3>OpenAI API</h3>
+  <p class="muted">Add your OpenAI API key to power question generation with GPT. When a key is saved, StudyBuddy will use AI to write smarter, more natural questions directly from your material.</p>
+
+  <label for="apiKeyInput">API Key</label>
+  <div class="key-input-row">
+    <input type="password" id="apiKeyInput" placeholder="sk-..." autocomplete="off" />
+    <button class="btn ghost" id="toggleKeyBtn" style="white-space:nowrap;flex-shrink:0">Show</button>
+  </div>
+
+  <label for="modelSelect" style="margin-top:14px">Model</label>
+  <select id="modelSelect">
+    <option value="gpt-4o-mini">gpt-4o-mini — fast &amp; affordable (recommended)</option>
+    <option value="gpt-4o">gpt-4o — highest quality</option>
+    <option value="gpt-4-turbo">gpt-4-turbo</option>
+    <option value="gpt-3.5-turbo">gpt-3.5-turbo — fastest</option>
+  </select>
+
+  <div class="warn-banner" style="margin-top:14px">
+    🔑 Your key is stored only in your browser's localStorage and is sent directly to OpenAI — never to any other server.
+  </div>
+
+  <div class="actions" style="margin-top:16px">
+    <button class="btn" id="saveSettingsBtn">Save settings</button>
+    <button class="btn ghost" id="testApiBtn">Test connection</button>
+    <button class="btn ghost bad" id="clearApiBtn">Clear API key</button>
+  </div>
+  <div class="status" id="settingsStatus"></div>
+</div>
+</section>
+
+</main>
+<footer>Made for focused studying. Your material never leaves your browser.</footer>
+
+<script>
+/* ========================================================================
+   StudyBuddy v2 — with OpenAI integration
+   ======================================================================== */
+
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+
+const STORAGE_KEY = "studybuddy:v2";
+const $ = (id) => document.getElementById(id);
+const $$ = (sel, root=document) => [...root.querySelectorAll(sel)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+
+// ---------------- Persistent store ----------------
+function loadStore(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaults();
+    const s = JSON.parse(raw);
+    return { ...defaults(), ...s };
+  } catch(e){ return defaults(); }
+}
+function defaults(){
+  return {
+    theme: "dark",
+    sources: [],
+    selectedSourceIds: [],
+    selectedSectionIds: {},
+    favorites: [],
+    history: [],
+    flash: {},
+    apiKey: "",
+    aiModel: "gpt-4o-mini"
+  };
+}
+function saveStore(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+}
+const store = loadStore();
+document.body.classList.toggle("light", store.theme === "light");
+
+// ---------------- Session state ----------------
+const session = {
+  questions: [],
+  index: 0,
+  correct: 0, incorrect: 0, skipped: 0,
+  answered: [],
+  currentAnswered: false,
+  selectedOption: null,
+  timer: { mode:"off", remaining:0, handle:null, kind:null },
+  flashQueue: [],
+  flashIndex: 0,
+  flashRevealed: false,
+};
+
+// ---------------- Views / tabs ----------------
+const VIEWS = ["setup","review","quiz","flash","saved","results","help","settings"];
+function showView(name){
+  VIEWS.forEach(v => { const el = $("view-"+v); if (el) el.classList.toggle("hidden", v !== name); });
+  $$("#tabbar .tab").forEach(t => t.classList.toggle("active", t.dataset.view === name));
+  if (name === "saved"){ renderFavorites(); renderHistory(); }
+  if (name === "setup"){ renderSourceList(); }
+}
+$$("#tabbar .tab").forEach(t => t.addEventListener("click", ()=> showView(t.dataset.view)));
+
+// Help
+$("helpBtn").addEventListener("click", ()=> showView("help"));
+$("closeHelp").addEventListener("click", ()=> showView("setup"));
+
+// Theme
+function setTheme(t){
+  store.theme = t;
+  document.body.classList.toggle("light", t === "light");
+  saveStore();
+}
+$("themeBtn").addEventListener("click", ()=> setTheme(store.theme === "light" ? "dark" : "light"));
+
+// =======================================================================
+// SETTINGS
+// =======================================================================
+function updateApiIndicator(){
+  const hasKey = !!store.apiKey;
+  $("settingsBtn").classList.toggle("active", hasKey);
+  $("settingsBtn").title = hasKey ? "Settings (AI mode active)" : "Settings";
+  $("aiBanner").classList.toggle("hidden", !hasKey);
+}
+
+$("settingsBtn").addEventListener("click", ()=>{
+  $("apiKeyInput").value = store.apiKey || "";
+  $("modelSelect").value = store.aiModel || "gpt-4o-mini";
+  $("settingsStatus").textContent = "";
+  showView("settings");
+});
+$("closeSettings").addEventListener("click", ()=> showView("setup"));
+$("aiBannerSettings").addEventListener("click", ()=>{
+  $("apiKeyInput").value = store.apiKey || "";
+  $("modelSelect").value = store.aiModel || "gpt-4o-mini";
+  $("settingsStatus").textContent = "";
+  showView("settings");
+});
+
+$("toggleKeyBtn").addEventListener("click", ()=>{
+  const inp = $("apiKeyInput");
+  const hiding = inp.type === "password";
+  inp.type = hiding ? "text" : "password";
+  $("toggleKeyBtn").textContent = hiding ? "Hide" : "Show";
+});
+
+$("saveSettingsBtn").addEventListener("click", ()=>{
+  store.apiKey = $("apiKeyInput").value.trim();
+  store.aiModel = $("modelSelect").value;
+  saveStore();
+  updateApiIndicator();
+  $("settingsStatus").textContent = store.apiKey ? "✓ Settings saved — AI mode is now active." : "✓ Settings saved (no key — using local generation).";
+  setTimeout(()=> $("settingsStatus").textContent = "", 3000);
+});
+
+$("clearApiBtn").addEventListener("click", ()=>{
+  if (!confirm("Clear your API key?")) return;
+  store.apiKey = "";
+  $("apiKeyInput").value = "";
+  saveStore();
+  updateApiIndicator();
+  $("settingsStatus").textContent = "Key cleared. Using local question generation.";
+});
+
+$("testApiBtn").addEventListener("click", async ()=>{
+  const key = $("apiKeyInput").value.trim();
+  if (!key){ $("settingsStatus").textContent = "⚠ Enter a key first."; return; }
+  $("settingsStatus").textContent = "Testing...";
+  $("testApiBtn").disabled = true;
+  try {
+    const r = await fetch("https://api.openai.com/v1/models", {
+      headers: { "Authorization": `Bearer ${key}` }
+    });
+    if (r.ok){
+      $("settingsStatus").textContent = "✓ Connection successful! Key is valid.";
+    } else {
+      const e = await r.json().catch(()=>({}));
+      $("settingsStatus").textContent = `⚠ ${e.error?.message || "Invalid key or API error (status " + r.status + ")."}`;
+    }
+  } catch(e){
+    $("settingsStatus").textContent = "⚠ Network error — check your internet connection.";
+  } finally {
+    $("testApiBtn").disabled = false;
+  }
+});
+
+// =======================================================================
+// FILE PARSING & SOURCES
+// =======================================================================
+
+const dropZone = $("dropZone");
+const fileInput = $("fileInput");
+const fileStatus = $("fileStatus");
+
+dropZone.addEventListener("click", ()=> fileInput.click());
+dropZone.addEventListener("dragover", (e)=>{ e.preventDefault(); dropZone.classList.add("drag"); });
+dropZone.addEventListener("dragleave", ()=> dropZone.classList.remove("drag"));
+dropZone.addEventListener("drop", (e)=>{
+  e.preventDefault(); dropZone.classList.remove("drag");
+  [...e.dataTransfer.files].forEach(handleFile);
+});
+fileInput.addEventListener("change", (e)=> { [...e.target.files].forEach(handleFile); e.target.value = ""; });
+
+async function handleFile(file){
+  fileStatus.textContent = `Reading ${file.name}...`;
+  try{
+    let text = "";
+    const n = file.name.toLowerCase();
+    if (n.endsWith(".pdf")) text = await readPdf(file);
+    else if (n.endsWith(".docx")) text = await readDocx(file);
+    else text = await file.text();
+    text = text.trim();
+    if (!text){ fileStatus.textContent = `⚠ ${file.name} seemed empty.`; return; }
+    addSource({ name: file.name, text });
+    fileStatus.textContent = `✓ Added ${file.name} (${text.length.toLocaleString()} chars)`;
+  } catch(err){
+    fileStatus.textContent = `⚠ Couldn't read ${file.name}: ${err.message}`;
+  }
+}
+async function readPdf(file){
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({data: buf}).promise;
+  let out = "";
+  for (let p=1; p<=pdf.numPages; p++){
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    out += content.items.map(i => i.str).join(" ") + "\n\n";
+  }
+  return out;
+}
+async function readDocx(file){
+  const buf = await file.arrayBuffer();
+  const r = await mammoth.extractRawText({arrayBuffer: buf});
+  return r.value || "";
+}
+
+$("addPasteBtn").addEventListener("click", ()=>{
+  const text = $("pasteText").value.trim();
+  const name = ($("pasteTitle").value || "Pasted notes").trim();
+  if (!text){ fileStatus.textContent = "⚠ Paste some text first."; return; }
+  addSource({name, text});
+  $("pasteText").value = "";
+  $("pasteTitle").value = "";
+  fileStatus.textContent = `✓ Added "${name}"`;
+});
+
+function addSource({name, text}){
+  const id = "src_" + Date.now() + "_" + Math.random().toString(36).slice(2,6);
+  store.sources.push({ id, name, text, added: Date.now() });
+  if (!store.selectedSourceIds.length) store.selectedSourceIds = [id];
+  else store.selectedSourceIds.push(id);
+  saveStore();
+  renderSourceList();
+  renderSections();
+}
+
+function removeSource(id){
+  if (!confirm("Remove this source?")) return;
+  store.sources = store.sources.filter(s => s.id !== id);
+  store.selectedSourceIds = store.selectedSourceIds.filter(i => i !== id);
+  delete store.selectedSectionIds[id];
+  saveStore();
+  renderSourceList();
+  renderSections();
+}
+
+function renderSourceList(){
+  const host = $("sourceList");
+  const none = $("noSources");
+  host.innerHTML = "";
+  $("libraryCount").textContent = `${store.sources.length} source${store.sources.length===1?"":"s"} saved`;
+  if (!store.sources.length){ none.classList.remove("hidden"); return; }
+  none.classList.add("hidden");
+  store.sources.forEach(src => {
+    const row = document.createElement("div");
+    row.className = "source-item";
+    const checked = store.selectedSourceIds.includes(src.id) ? "checked" : "";
+    row.innerHTML = `
+      <input type="checkbox" ${checked} />
+      <div class="meta">
+        <div class="name">${esc(src.name)}</div>
+        <div class="sub">${src.text.length.toLocaleString()} chars · added ${new Date(src.added).toLocaleDateString()}</div>
+      </div>
+      <button class="btn sm ghost">Preview</button>
+      <button class="btn sm ghost bad">Remove</button>
+    `;
+    const cb = row.querySelector("input[type=checkbox]");
+    const buttons = row.querySelectorAll(".btn");
+    cb.addEventListener("change", ()=>{
+      if (cb.checked) store.selectedSourceIds = [...new Set([...store.selectedSourceIds, src.id])];
+      else store.selectedSourceIds = store.selectedSourceIds.filter(i => i !== src.id);
+      saveStore();
+      renderSections();
+    });
+    buttons[0].addEventListener("click", ()=> alert(src.text.slice(0, 2000) + (src.text.length>2000?"\n\n...(truncated)":"")));
+    buttons[1].addEventListener("click", ()=> removeSource(src.id));
+    host.appendChild(row);
+  });
+}
+
+// ---------------- Sections ----------------
+function splitSections(text){
+  const blocks = text.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+  if (blocks.length <= 1){
+    const sents = splitSentences(text);
+    const out = [];
+    let cur = "";
+    sents.forEach(s => {
+      if ((cur+" "+s).length > 600 && cur) { out.push(cur); cur = s; }
+      else cur = cur ? cur+" "+s : s;
+    });
+    if (cur) out.push(cur);
+    return out.length ? out : [text];
+  }
+  return blocks;
+}
+
+function renderSections(){
+  const host = $("sectionList");
+  host.innerHTML = "";
+  const selected = store.sources.filter(s => store.selectedSourceIds.includes(s.id));
+  if (!selected.length){ host.innerHTML = `<p class="muted">Select at least one source above.</p>`; return; }
+  selected.forEach(src => {
+    const secs = splitSections(src.text);
+    const chosen = store.selectedSectionIds[src.id] || secs.map((_,i)=>i);
+    store.selectedSectionIds[src.id] = chosen;
+    const wrap = document.createElement("details");
+    wrap.open = false;
+    wrap.innerHTML = `<summary>${esc(src.name)} — ${secs.length} section${secs.length===1?"":"s"}</summary>`;
+    const list = document.createElement("div");
+    list.style.marginTop = "10px";
+    list.style.display = "flex";
+    list.style.flexDirection = "column";
+    list.style.gap = "6px";
+    const ctl = document.createElement("div");
+    ctl.innerHTML = `<button class="btn sm ghost">Select all</button> <button class="btn sm ghost">Select none</button>`;
+    const btns = ctl.querySelectorAll(".btn");
+    btns[0].addEventListener("click", ()=>{ store.selectedSectionIds[src.id] = secs.map((_,i)=>i); saveStore(); renderSections(); });
+    btns[1].addEventListener("click", ()=>{ store.selectedSectionIds[src.id] = []; saveStore(); renderSections(); });
+    list.appendChild(ctl);
+    secs.forEach((sec, idx) => {
+      const id = `sec_${src.id}_${idx}`;
+      const row = document.createElement("label");
+      row.style.display = "flex"; row.style.gap = "8px"; row.style.alignItems = "flex-start"; row.style.padding = "6px";
+      const head = sec.split(/\n|\./)[0].slice(0, 80);
+      row.innerHTML = `<input type="checkbox" id="${id}" ${chosen.includes(idx)?"checked":""} style="margin-top:4px;width:auto"> <span style="font-size:.9rem">${esc(head)}${sec.length>80?'…':''}</span>`;
+      row.querySelector("input").addEventListener("change", (e)=>{
+        const set = new Set(store.selectedSectionIds[src.id] || []);
+        if (e.target.checked) set.add(idx); else set.delete(idx);
+        store.selectedSectionIds[src.id] = [...set].sort((a,b)=>a-b);
+        saveStore();
+      });
+      list.appendChild(row);
+    });
+    wrap.appendChild(list);
+    host.appendChild(wrap);
+  });
+}
+$("refreshSectionsBtn").addEventListener("click", renderSections);
+
+// =======================================================================
+// QUESTION GENERATION — LOCAL (algorithmic)
+// =======================================================================
+
+const STOPWORDS = new Set("a,an,the,of,and,or,but,if,then,else,when,at,by,for,with,about,against,between,into,through,during,before,after,above,below,to,from,up,down,in,on,off,over,under,again,further,is,are,was,were,be,been,being,have,has,had,having,do,does,did,doing,this,that,these,those,i,you,he,she,it,we,they,them,his,her,its,our,their,my,your,as,not,no,nor,so,too,very,can,will,just,than,also,such,what,which,who,whom,where,why,how,all,any,each,few,more,most,other,some,only,own,same,s,t,don,should,now,one,two,three,there,here,because,while,although,though,however,therefore,thus,hence".split(","));
+
+function splitSentences(text){
+  const clean = text.replace(/\s+/g, " ").trim();
+  const parts = clean
+    .split(/(?<=[.!?])\s+(?=[A-Z""'(])/)
+    .map(s => s.trim())
+    .filter(s => s.length > 22 && s.length < 360);
+  return parts;
+}
+function tokenize(s){
+  return s.toLowerCase().replace(/[^a-z0-9\s\-']/g," ").split(/\s+/).filter(Boolean);
+}
+function buildVocab(sentences){
+  const freq = {}, docCount = {};
+  sentences.forEach(s => {
+    const seen = new Set();
+    tokenize(s).forEach(w => {
+      freq[w] = (freq[w]||0)+1;
+      if (!seen.has(w)){ docCount[w] = (docCount[w]||0)+1; seen.add(w); }
+    });
+  });
+  return { freq, docCount, total: sentences.length };
+}
+function wordScore(w, freq){
+  if (STOPWORDS.has(w)) return 0;
+  if (w.length < 4) return 0;
+  if (/^\d+$/.test(w)) return 0;
+  return (freq[w]||0) * Math.log(1 + w.length);
+}
+function shuffle(arr){
+  const a = [...arr];
+  for (let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function uniq(arr){ return [...new Set(arr)]; }
+
+function pickKeyword(sentence, vocab){
+  const words = sentence.split(/\s+/);
+  const cands = [];
+  words.forEach((raw, idx)=>{
+    const w = raw.replace(/[^A-Za-z0-9\-']/g,"");
+    if (!w) return;
+    const lw = w.toLowerCase();
+    if (STOPWORDS.has(lw)) return;
+    if (w.length < 4) return;
+    const capital = /^[A-Z]/.test(w) && idx !== 0;
+    const score = wordScore(lw, vocab.freq) + (capital ? 3 : 0);
+    if (score > 0) cands.push({ raw:w, lower:lw, idx, score });
+  });
+  if (!cands.length) return null;
+  cands.sort((a,b)=> b.score - a.score);
+  const topN = Math.min(3, cands.length);
+  return cands[Math.floor(Math.random()*topN)];
+}
+
+function smartDistractors(target, pool, vocab, n=3){
+  const targetDf = vocab.docCount[target.toLowerCase()] || 1;
+  const scored = pool
+    .filter(w => w.toLowerCase() !== target.toLowerCase())
+    .map(w => {
+      const df = vocab.docCount[w.toLowerCase()] || 1;
+      const lenDiff = Math.abs(w.length - target.length);
+      const dfDiff = Math.abs(Math.log(df) - Math.log(targetDf));
+      return { w, score: dfDiff + lenDiff * 0.2 };
+    })
+    .sort((a,b)=>a.score - b.score);
+  const picked = [];
+  for (const {w} of scored){
+    if (picked.length >= n) break;
+    if (picked.some(p => p.toLowerCase() === w.toLowerCase())) continue;
+    picked.push(w);
+  }
+  while (picked.length < n) picked.push("none of these");
+  return picked;
+}
+
+function sentenceContext(sentence, allSentences){
+  const idx = allSentences.indexOf(sentence);
+  if (idx === -1) return { before:"", target:sentence, after:"" };
+  return {
+    before: allSentences[idx-1] || "",
+    target: sentence,
+    after: allSentences[idx+1] || ""
+  };
+}
+
+function genMultipleChoice(sentence, vocab, pool, allSentences){
+  const kw = pickKeyword(sentence, vocab);
+  if (!kw) return null;
+  const re = new RegExp(`\\b${kw.raw.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}\\b`);
+  const blanked = sentence.replace(re, "_____");
+  if (blanked === sentence) return null;
+  const distractors = smartDistractors(kw.raw, pool, vocab, 3);
+  const options = shuffle([kw.raw, ...distractors]);
+  const ctx = sentenceContext(sentence, allSentences);
+  return { type:"mcq", prompt:`Fill in the blank: "${blanked}"`, options, answer:kw.raw, context:ctx };
+}
+function genShortAnswer(sentence, vocab, allSentences){
+  const kw = pickKeyword(sentence, vocab);
+  if (!kw) return null;
+  const re = new RegExp(`\\b${kw.raw.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}\\b`);
+  const blanked = sentence.replace(re, "______");
+  if (blanked === sentence) return null;
+  const ctx = sentenceContext(sentence, allSentences);
+  return { type:"short", prompt:`According to your notes, what word or term completes this sentence?\n\n"${blanked}"`, answer:kw.raw, context:ctx };
+}
+function genFillBlank(sentence, vocab, allSentences){
+  const kw = pickKeyword(sentence, vocab);
+  if (!kw) return null;
+  const re = new RegExp(`\\b${kw.raw.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}\\b`);
+  const blanked = sentence.replace(re, "_____");
+  if (blanked === sentence) return null;
+  const ctx = sentenceContext(sentence, allSentences);
+  return { type:"fill", prompt:`Fill in the blank:\n\n"${blanked}"`, answer:kw.raw, context:ctx };
+}
+function genTrueFalse(sentence, allSentences){
+  const ctx = sentenceContext(sentence, allSentences);
+  const makeFalse = Math.random() < 0.5;
+  if (!makeFalse){
+    return { type:"tf", prompt:`True or false?\n\n"${sentence}"`, options:["True","False"], answer:"True", context:ctx };
+  }
+  const words = sentence.split(/\s+/);
+  const cands = words.map((w,i)=>({w,i}))
+    .filter(({w})=>{
+      const lw = w.replace(/[^A-Za-z]/g,"").toLowerCase();
+      return lw.length >= 4 && !STOPWORDS.has(lw);
+    });
+  if (!cands.length) return { type:"tf", prompt:`True or false?\n\n"${sentence}"`, options:["True","False"], answer:"True", context:ctx };
+  const swap = cands[Math.floor(Math.random()*cands.length)];
+  const others = [];
+  allSentences.forEach(s => {
+    if (s === sentence) return;
+    s.split(/\s+/).forEach(w=>{
+      const lw = w.replace(/[^A-Za-z]/g,"").toLowerCase();
+      if (lw.length >= 4 && !STOPWORDS.has(lw) && lw !== swap.w.toLowerCase()){
+        others.push(w.replace(/[^A-Za-z\-']/g,""));
+      }
+    });
+  });
+  if (!others.length) return { type:"tf", prompt:`True or false?\n\n"${sentence}"`, options:["True","False"], answer:"True", context:ctx };
+  const repl = others[Math.floor(Math.random()*others.length)];
+  const falsified = words.map((w,i)=> i===swap.i ? repl : w).join(" ");
+  return { type:"tf", prompt:`True or false?\n\n"${falsified}"`, options:["True","False"], answer:"False", context:ctx };
+}
+function genCalculation(sentence, difficulty){
+  const nums = (sentence||"").match(/-?\d+(\.\d+)?/g);
+  if (nums && nums.length >= 2){
+    const a = parseFloat(nums[0]), b = parseFloat(nums[1]);
+    const op = ["+","-","×"][Math.floor(Math.random()*3)];
+    const res = op==="+" ? a+b : op==="-" ? a-b : a*b;
+    return { type:"calc", prompt:`Your notes mention the numbers ${a} and ${b}. What is ${a} ${op} ${b}?`, answer:String(+res.toFixed(4)).replace(/\.?0+$/,"") };
+  }
+  const range = difficulty==="easy" ? 12 : difficulty==="hard" ? 120 : 40;
+  const a = Math.floor(Math.random()*range)+1, b = Math.floor(Math.random()*range)+1;
+  const ops = difficulty==="easy" ? ["+","-"] : difficulty==="hard" ? ["+","-","×","÷"] : ["+","-","×"];
+  const op = ops[Math.floor(Math.random()*ops.length)];
+  let res, pa=a, pb=b;
+  if (op==="+") res = a+b;
+  else if (op==="-"){ pa=Math.max(a,b); pb=Math.min(a,b); res=pa-pb; }
+  else if (op==="×") res = a*b;
+  else { pa = a*b; pb = b; res = a; }
+  return { type:"calc", prompt:`Calculation practice: What is ${pa} ${op} ${pb}?`, answer:String(res) };
+}
+
+// Preamble detection — returns true if a block looks like exam logistics/format info
+// rather than actual study content.
+function isPreambleBlock(block){
+  const lower = block.toLowerCase();
+  // Must be short (outlines are usually compact)
+  if (block.length > 800) return false;
+  const PREAMBLE_PATTERNS = [
+    /\b(exam|test|quiz)\s+(format|structure|overview|breakdown|outline|information|info|details)\b/,
+    /\b(number|#)\s+of\s+(questions|points|marks)\b/,
+    /\b\d+\s+(multiple[\s-]choice|true[\s/]false|short[\s-]answer|essay|fill[\s-]in)\s+(questions?|items?|points?)\b/,
+    /\b(worth|weighted?|accounts?\s+for)\s+\d+\s*(%|percent|points?|marks?)\b/,
+    /\b(closed|open)[\s-]book\b/,
+    /\btime\s+(limit|allowed|permitted)\b/,
+    /\bbrought?\s+to\s+(the\s+)?(exam|test)\b/,
+    /\b(calculator|formula\s+sheet|cheat\s+sheet)\s+(allowed|permitted|provided|required)\b/,
+    /\bexam\s+(date|time|room|location|duration)\b/,
+    /\bsection\s+[a-z1-9]\s*[:\-–]\s*(multiple|short|true|essay|fill)/i,
+    /\btotal\s+(marks?|points?|questions?)\s*[:\-–]?\s*\d+\b/,
+  ];
+  const matches = PREAMBLE_PATTERNS.filter(re => re.test(lower)).length;
+  // Flag if 2+ patterns match, or 1 match in a very short block (< 300 chars)
+  return matches >= 2 || (matches >= 1 && block.length < 300);
+}
+
+function gatherSelectedText(){
+  const selectedSources = store.sources.filter(s => store.selectedSourceIds.includes(s.id));
+  const pieces = [];
+  let skippedPreamble = false;
+  selectedSources.forEach(src => {
+    const secs = splitSections(src.text);
+    const chosenIdxs = store.selectedSectionIds[src.id];
+    const chosen = (chosenIdxs && chosenIdxs.length) ? chosenIdxs.map(i => secs[i]).filter(Boolean) : secs;
+    chosen.forEach(sec => {
+      if (isPreambleBlock(sec)){
+        skippedPreamble = true;
+        return; // skip this block
+      }
+      pieces.push(sec);
+    });
+  });
+  if (skippedPreamble){
+    $("genStatus").textContent = "ℹ️ Skipped exam format/outline sections — generating from study content only.";
+    setTimeout(()=>{ if ($("genStatus").textContent.startsWith("ℹ️")) $("genStatus").textContent = ""; }, 4000);
+  }
+  return pieces.join("\n\n");
+}
+
+function generateQuestions(text, modes, count, diff){
+  const sentences = splitSentences(text);
+  if (!sentences.length && !modes.includes("calc")){
+    throw new Error("Not enough complete sentences in your selected material. Add more text or enable Calculation mode.");
+  }
+  const vocab = buildVocab(sentences);
+  const pool = uniq(
+    sentences.flatMap(s => s.split(/\s+/).map(w=>w.replace(/[^A-Za-z0-9\-']/g,"")))
+      .filter(w => w.length >= 4 && !STOPWORDS.has(w.toLowerCase()))
+  );
+  const out = [];
+  const sShuffled = shuffle(sentences);
+  let si = 0, attempts = 0;
+  while (out.length < count && attempts < count * 25){
+    attempts++;
+    const mode = modes[Math.floor(Math.random()*modes.length)];
+    const sent = sShuffled[si % Math.max(1, sShuffled.length)];
+    si++;
+    let q = null;
+    if (mode === "mcq")   q = genMultipleChoice(sent, vocab, pool, sentences);
+    else if (mode === "short") q = genShortAnswer(sent, vocab, sentences);
+    else if (mode === "fill")  q = genFillBlank(sent, vocab, sentences);
+    else if (mode === "tf")    q = genTrueFalse(sent, sentences);
+    else if (mode === "calc")  q = genCalculation(sent || "", diff);
+    if (q && !out.some(p => p.prompt === q.prompt)){
+      q.id = "q_"+Date.now()+"_"+out.length+"_"+Math.random().toString(36).slice(2,5);
+      out.push(q);
+    }
+  }
+  return out;
+}
+
+// =======================================================================
+// QUESTION GENERATION — AI (OpenAI)
+// =======================================================================
+
+async function generateQuestionsAI(text, modes, count, diff){
+  const key = store.apiKey;
+  const model = store.aiModel || "gpt-4o-mini";
+
+  const modeDescriptions = {
+    mcq:   'multiple choice — include "options" array of exactly 4 strings',
+    short: "short answer",
+    fill:  "fill in the blank",
+    tf:    'true/false — include "options": ["True", "False"]',
+    calc:  "calculation or math problem"
+  };
+
+  const modesList = modes.map(m => `"${m}" (${modeDescriptions[m] || m})`).join(", ");
+
+  const systemPrompt = `You are an expert quiz generator. Return ONLY a valid JSON array — no markdown fences, no explanation, no extra text. Each element is a question object.
+
+Your questions must follow these rules:
+1. SELF-CONTAINED: Every question must include all context needed to answer it. Never say "according to the passage above", "as shown in the figure", or "as mentioned" — embed the relevant details directly in the question prompt.
+2. SPECIFIC: Use concrete details from the material — names, amounts, dates, account names, formulas. Avoid vague wording like "recognize the transaction" or "record the entry."
+3. SCENARIO-BASED where appropriate: For accounting, finance, or process questions, describe a specific scenario (e.g. "A company paid $2,400 on Jan 1 for a 12-month insurance policy. What is the adjusting entry on Jan 31?") rather than asking abstractly.
+4. SMART QUESTION TYPES: For journal entry or accounting entry questions, use "short" or "fill" type — NOT "mcq" — because listing full journal entries as options is unwieldy. Use "mcq" for concept questions where 4 distinct options make sense.
+5. PLAUSIBLE DISTRACTORS: MCQ wrong answers must be realistic mistakes a student might make, not random words. For example, if the answer is "debit", distractors should be other plausible entries, not unrelated terms.
+6. IGNORE META-CONTENT: Do NOT generate questions about exam logistics, format, or structure — things like number of questions, point values, time limits, allowed materials, exam dates, or grading breakdowns. Only generate questions about the actual subject matter being studied.`;
+
+  const userPrompt = `Generate exactly ${count} study questions from the material below.
+
+Each question object must have:
+- "type": one of ${modes.map(m => `"${m}"`).join(" | ")}
+- "prompt": the question text — self-contained, specific, with all context embedded
+- "answer": the correct answer as a plain string
+- "options": array of strings — required for "mcq" (4 plausible options including the answer) and "tf" (["True","False"]); omit for all other types
+
+Mix the question types thoughtfully: ${modesList}
+Difficulty level: ${diff}
+
+Study material:
+${text.slice(0, 14000)}`;
+
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${key}`
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user",   content: userPrompt }
+      ],
+      temperature: 0.7,
+      max_tokens: 4096
+    })
+  });
+
+  if (!res.ok){
+    const err = await res.json().catch(()=>({}));
+    throw new Error(err.error?.message || `OpenAI error ${res.status} — check your API key in Settings.`);
+  }
+
+  const data = await res.json();
+  const raw = data.choices?.[0]?.message?.content || "";
+
+  // Strip markdown code fences if the model includes them anyway
+  const cleaned = raw
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```\s*$/, "")
+    .trim();
+
+  let parsed;
+  try { parsed = JSON.parse(cleaned); }
+  catch(e){ throw new Error("AI returned invalid JSON. Try again, or clear your key in Settings to use local generation."); }
+
+  if (!Array.isArray(parsed)) throw new Error("AI response was not a question array. Try again.");
+
+  return parsed
+    .filter(q => q && q.prompt && q.answer && q.type)
+    .map((q, i) => ({
+      ...q,
+      id: "q_ai_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 5)
+    }));
+}
+
+// ---------------- Mode chips ----------------
+$("modeChips").addEventListener("change", (e)=>{
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  chip.classList.toggle("selected", e.target.checked);
+});
+function selectedModes(){ return $$("#modeChips input:checked").map(i => i.value); }
+
+// ---------------- Generate entry point ----------------
+$("generateBtn").addEventListener("click", async ()=>{
+  $("genStatus").textContent = "";
+  const modes = selectedModes();
+  const count = Math.max(1, Math.min(200, parseInt($("numQuestions").value || "10", 10)));
+  const diff = $("difficulty").value;
+  if (!modes.length){ $("genStatus").textContent = "⚠ Pick at least one question mode."; return; }
+  const text = gatherSelectedText();
+  if (!text.trim() && !modes.includes("calc")){
+    $("genStatus").textContent = "⚠ Add and select some study material first (or enable Calculation mode).";
+    return;
+  }
+
+  const btn = $("generateBtn");
+  btn.disabled = true;
+
+  try {
+    let qs;
+    if (store.apiKey){
+      $("genStatus").textContent = "🤖 Generating with AI…";
+      qs = await generateQuestionsAI(text, modes, count, diff);
+    } else {
+      qs = generateQuestions(text, modes, count, diff);
+    }
+    if (!qs.length){ $("genStatus").textContent = "⚠ Couldn't generate questions. Try longer material or different modes."; return; }
+    session.questions = qs;
+    renderReviewList();
+    showView("review");
+    $("genStatus").textContent = "";
+  } catch(err){
+    $("genStatus").textContent = `⚠ ${err.message}`;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ---------------- Import / export shared quiz ----------------
+$("importBtn").addEventListener("click", ()=> $("importInput").click());
+$("importInput").addEventListener("change", async (e)=>{
+  const f = e.target.files[0]; if (!f) return;
+  try{
+    const j = JSON.parse(await f.text());
+    if (!Array.isArray(j.questions)) throw new Error("Invalid quiz file.");
+    session.questions = j.questions.map((q,i)=>({ ...q, id: q.id || `q_imp_${i}` }));
+    renderReviewList();
+    showView("review");
+  } catch(err){ alert("Couldn't import: " + err.message); }
+  e.target.value = "";
+});
+$("exportQuizBtn").addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify({ app:"StudyBuddy", version:2, created:new Date().toISOString(), questions: session.questions }, null, 2)], {type:"application/json"});
+  downloadBlob(blob, "studybuddy-quiz.json");
+});
+
+function downloadBlob(blob, name){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+
+// =======================================================================
+// REVIEW / EDIT QUESTION LIST
+// =======================================================================
+function renderReviewList(){
+  const host = $("qList");
+  host.innerHTML = "";
+  $("reviewCount").textContent = `${session.questions.length} question${session.questions.length===1?"":"s"}`;
+  session.questions.forEach((q, idx)=>{
+    const item = document.createElement("div");
+    item.className = "q-item";
+    const typeLabel = ({mcq:"MCQ", short:"Short", fill:"Fill", tf:"T/F", calc:"Calc"})[q.type] || q.type;
+    item.innerHTML = `
+      <div class="q-head">
+        <div class="q-prompt"><span class="badge">${typeLabel}</span><strong>#${idx+1}</strong><div style="margin-top:6px">${esc(q.prompt).replace(/\n/g,"<br>")}</div></div>
+        <div style="display:flex;gap:4px">
+          <button class="btn sm ghost" data-act="edit">Edit</button>
+          <button class="btn sm ghost bad" data-act="del">Delete</button>
+        </div>
+      </div>
+      <div class="muted" style="margin-top:6px"><strong>Answer:</strong> ${esc(q.answer)}${q.options ? ` · <em>options:</em> ${q.options.map(esc).join(", ")}` : ""}</div>
+    `;
+    item.querySelector('[data-act="del"]').addEventListener("click", ()=>{
+      session.questions.splice(idx, 1);
+      renderReviewList();
+    });
+    item.querySelector('[data-act="edit"]').addEventListener("click", ()=> openEdit(idx, item));
+    host.appendChild(item);
+  });
+  if (!session.questions.length){
+    host.innerHTML = `<p class="muted">No questions. Go back to the Setup tab and generate some.</p>`;
+  }
+}
+function openEdit(idx, item){
+  const q = session.questions[idx];
+  const ta = document.createElement("textarea");
+  ta.value = q.prompt;
+  ta.rows = 3;
+  const ansIn = document.createElement("input");
+  ansIn.type = "text";
+  ansIn.value = q.answer;
+  const optIn = document.createElement("input");
+  if (q.options){ optIn.type = "text"; optIn.value = q.options.join(" | "); }
+  const saveBtn = document.createElement("button");
+  saveBtn.className = "btn sm"; saveBtn.textContent = "Save";
+  const cancelBtn = document.createElement("button");
+  cancelBtn.className = "btn sm ghost"; cancelBtn.textContent = "Cancel";
+  const form = document.createElement("div");
+  form.innerHTML = `<label style="margin-top:8px">Prompt</label>`;
+  form.appendChild(ta);
+  form.insertAdjacentHTML("beforeend", `<label>Answer</label>`);
+  form.appendChild(ansIn);
+  if (q.options){
+    form.insertAdjacentHTML("beforeend", `<label>Options (separate with |)</label>`);
+    form.appendChild(optIn);
+  }
+  const row = document.createElement("div"); row.style.display="flex"; row.style.gap="8px"; row.style.marginTop="8px";
+  row.appendChild(saveBtn); row.appendChild(cancelBtn);
+  form.appendChild(row);
+  item.appendChild(form);
+  saveBtn.addEventListener("click", ()=>{
+    q.prompt = ta.value.trim();
+    q.answer = ansIn.value.trim();
+    if (q.options) q.options = optIn.value.split("|").map(s => s.trim()).filter(Boolean);
+    renderReviewList();
+  });
+  cancelBtn.addEventListener("click", ()=> form.remove());
+}
+
+$("startQuizBtn").addEventListener("click", ()=> startQuiz(session.questions));
+$("startFlashBtn").addEventListener("click", ()=> startFlash(session.questions));
+$("regenBtn").addEventListener("click", ()=> $("generateBtn").click());
+$("printBtn").addEventListener("click", ()=> printWorksheet(session.questions));
+
+// =======================================================================
+// QUIZ RUNNER
+// =======================================================================
+
+function startQuiz(questions){
+  if (!questions || !questions.length){ alert("No questions to quiz on."); return; }
+  session.questions = questions.slice();
+  session.index = 0;
+  session.correct = 0; session.incorrect = 0; session.skipped = 0;
+  session.answered = questions.map(()=>null);
+  startTimer();
+  showView("quiz");
+  renderQuestion();
+}
+
+function renderQuestion(){
+  session.currentAnswered = false;
+  session.selectedOption = null;
+  $("feedbackBox").innerHTML = "";
+  $("ratingBox").classList.add("hidden");
+  $("rateStatus").textContent = "";
+  $("nextActions").classList.add("hidden");
+  $("mainActions").classList.remove("hidden");
+  $("submitBtn").disabled = false;
+
+  const q = session.questions[session.index];
+  if (!q){ endQuiz(); return; }
+  $("quizTitle").textContent = `Question ${session.index + 1}`;
+  $("quizCounter").textContent = `${session.index + 1} / ${session.questions.length}`;
+  $("progressBar").style.width = `${(session.index / session.questions.length) * 100}%`;
+
+  const typeLabel = ({mcq:"Multiple choice", short:"Short answer", fill:"Fill in the blank", tf:"True/False", calc:"Calculation"})[q.type] || q.type;
+  const contextParts = q.context ? [q.context.before, q.context.target, q.context.after].filter(Boolean) : [];
+  const contextPreHtml = contextParts.length
+    ? `<div class="context" style="margin-bottom:14px"><strong>📄 From your notes:</strong><br>${contextParts.map(esc).join(" ")}</div>`
+    : "";
+  $("questionText").innerHTML = `${contextPreHtml}<span class="badge">${typeLabel}</span>${esc(q.prompt).replace(/\n/g,"<br>")}`;
+
+  const area = $("answerArea");
+  area.innerHTML = "";
+  if (q.type === "mcq" || q.type === "tf"){
+    const wrap = document.createElement("div");
+    wrap.className = "options";
+    q.options.forEach((opt, i)=>{
+      const div = document.createElement("div");
+      div.className = "option";
+      div.dataset.value = opt;
+      div.innerHTML = `<span class="key">${i+1}</span><span>${esc(opt)}</span>`;
+      div.addEventListener("click", ()=>{
+        if (session.currentAnswered) return;
+        wrap.querySelectorAll(".option").forEach(o => o.classList.remove("selected"));
+        div.classList.add("selected");
+        session.selectedOption = opt;
+      });
+      wrap.appendChild(div);
+    });
+    area.appendChild(wrap);
+  } else {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.id = "textAnswer";
+    input.placeholder = q.type === "calc" ? "Enter the numeric answer..." : "Type your answer...";
+    input.addEventListener("keydown",(e)=>{ if (e.key==="Enter" && !session.currentAnswered){ e.preventDefault(); $("submitBtn").click(); } });
+    area.appendChild(input);
+    setTimeout(()=> input.focus(), 50);
+  }
+
+  resetTimerForQuestion();
+}
+
+$("submitBtn").addEventListener("click", ()=>{
+  if (session.currentAnswered) return;
+  const q = session.questions[session.index];
+  let userAnswer = "";
+  if (q.type === "mcq" || q.type === "tf"){
+    if (session.selectedOption === null){ $("feedbackBox").innerHTML = `<div class="feedback">Please select an option first.</div>`; return; }
+    userAnswer = session.selectedOption;
+  } else {
+    userAnswer = ($("textAnswer")?.value || "").trim();
+    if (!userAnswer){ $("feedbackBox").innerHTML = `<div class="feedback">Please type an answer (or press S to skip).</div>`; return; }
+  }
+  grade(q, userAnswer);
+});
+
+$("skipBtn").addEventListener("click", ()=>{
+  if (session.currentAnswered) return;
+  const q = session.questions[session.index];
+  session.currentAnswered = true;
+  session.skipped++;
+  session.answered[session.index] = { user:"", correct:false, skipped:true };
+  $("submitBtn").disabled = true;
+  $("feedbackBox").innerHTML = `
+    <div class="feedback">
+      <h3>Skipped</h3>
+      <div><strong>Correct answer:</strong> ${esc(q.answer)}</div>
+      ${renderContextHtml(q)}
+    </div>`;
+  $("ratingBox").classList.remove("hidden");
+  $("nextActions").classList.remove("hidden");
+});
+
+function grade(q, userAnswer){
+  session.currentAnswered = true;
+  $("submitBtn").disabled = true;
+  const correct = checkCorrect(q, userAnswer);
+  if (correct) session.correct++; else session.incorrect++;
+  session.answered[session.index] = { user: userAnswer, correct, skipped:false };
+  if (q.type === "mcq" || q.type === "tf"){
+    $$(".option", $("answerArea")).forEach(o => {
+      const v = o.dataset.value;
+      if (v === q.answer) o.classList.add("correct");
+      else if (v === userAnswer) o.classList.add("wrong");
+    });
+  }
+  $("feedbackBox").innerHTML = `
+    <div class="feedback ${correct ? "correct" : "incorrect"}">
+      <h3>${correct ? "✓ Correct!" : "✗ Not quite."}</h3>
+      <div><strong>Your answer:</strong> ${esc(userAnswer)}</div>
+      ${!correct ? `<div><strong>Correct answer:</strong> ${esc(q.answer)}</div>` : ""}
+      ${renderContextHtml(q)}
+    </div>`;
+  $("ratingBox").classList.remove("hidden");
+  $("nextActions").classList.remove("hidden");
+  stopTimerTick();
+}
+
+function checkCorrect(q, userAnswer){
+  if (q.type === "mcq" || q.type === "tf") return String(userAnswer).trim().toLowerCase() === String(q.answer).trim().toLowerCase();
+  if (q.type === "calc"){
+    const a = parseFloat(String(userAnswer).replace(/,/g,""));
+    const b = parseFloat(q.answer);
+    if (isNaN(a) || isNaN(b)) return false;
+    return Math.abs(a - b) < 0.01;
+  }
+  const norm = s => String(s).toLowerCase().replace(/[^a-z0-9\s]/g,"").trim();
+  return norm(userAnswer) === norm(q.answer);
+}
+
+function renderContextHtml(q){
+  if (!q.context) return q.explanation ? `<div class="muted" style="margin-top:6px">${esc(q.explanation)}</div>` : "";
+  const parts = [q.context.before, q.context.target, q.context.after].filter(Boolean);
+  return `<div class="context"><strong>From your notes:</strong><br>${parts.map(esc).join(" ")}</div>`;
+}
+
+// Ratings
+$("rateUp").addEventListener("click", ()=> rateCurrent(1));
+$("rateDown").addEventListener("click", ()=> rateCurrent(-1));
+function rateCurrent(dir){
+  const q = session.questions[session.index];
+  if (!q) return;
+  const a = session.answered[session.index] || (session.answered[session.index] = {});
+  // Clicking the same rating again deselects it
+  const newDir = a.rated === dir ? 0 : dir;
+  a.rated = newDir;
+  $("rateUp").classList.toggle("active", newDir === 1);
+  $("rateUp").classList.toggle("up", newDir === 1);
+  $("rateDown").classList.toggle("active", newDir === -1);
+  $("rateDown").classList.toggle("down", newDir === -1);
+  if (newDir === 1){
+    if (!store.favorites.some(x => x.prompt === q.prompt)){
+      store.favorites.push({ ...q });
+      saveStore();
+    }
+    $("rateStatus").textContent = "Saved to favorites ⭐";
+  } else if (newDir === -1){
+    store.favorites = store.favorites.filter(x => x.prompt !== q.prompt);
+    saveStore();
+    $("rateStatus").textContent = "Marked as bad — won't appear in missed review.";
+  } else {
+    // Deselected — remove from favorites if it was there
+    store.favorites = store.favorites.filter(x => x.prompt !== q.prompt);
+    saveStore();
+    $("rateStatus").textContent = "Rating removed.";
+  }
+}
+
+$("nextBtn").addEventListener("click", ()=>{
+  session.index++;
+  if (session.index >= session.questions.length) endQuiz();
+  else { renderQuestion(); }
+});
+$("endBtn").addEventListener("click", endQuiz);
+
+function endQuiz(){
+  stopTimerTick();
+  $("timerDisplay").classList.add("hidden");
+  const rec = {
+    id: "h_"+Date.now(),
+    date: Date.now(),
+    modes: uniq(session.questions.map(q=>q.type)),
+    total: session.questions.length,
+    correct: session.correct,
+    incorrect: session.incorrect,
+    skipped: session.skipped,
+    questions: session.questions.map((q,i)=>({
+      prompt: q.prompt, answer: q.answer, type: q.type,
+      user: session.answered[i]?.user || "",
+      correct: !!session.answered[i]?.correct,
+      skipped: !!session.answered[i]?.skipped,
+      rated: session.answered[i]?.rated || 0
+    }))
+  };
+  store.history.unshift(rec);
+  if (store.history.length > 50) store.history = store.history.slice(0,50);
+  saveStore();
+
+  showResults(rec);
+}
+
+function showResults(rec){
+  showView("results");
+  const total = rec.correct + rec.incorrect + rec.skipped;
+  const pct = total ? Math.round((rec.correct / total) * 100) : 0;
+  $("statsArea").innerHTML = `
+    <div class="stat"><div class="num">${rec.correct}</div><div class="lbl">Correct</div></div>
+    <div class="stat"><div class="num">${rec.incorrect}</div><div class="lbl">Incorrect</div></div>
+    <div class="stat"><div class="num">${rec.skipped}</div><div class="lbl">Skipped</div></div>
+    <div class="stat"><div class="num">${pct}%</div><div class="lbl">Accuracy</div></div>`;
+  const list = $("reviewList");
+  list.innerHTML = "";
+  rec.questions.forEach((q,i)=>{
+    const div = document.createElement("div");
+    div.className = "q-item";
+    const mark = q.skipped ? "➖" : q.correct ? "✓" : "✗";
+    div.innerHTML = `
+      <div><strong>${mark} Q${i+1}</strong> <span class="badge">${q.type}</span></div>
+      <div style="margin-top:4px">${esc(q.prompt).replace(/\n/g,"<br>")}</div>
+      <div class="muted" style="margin-top:6px"><strong>Answer:</strong> ${esc(q.answer)}${q.user ? ` · <strong>Your answer:</strong> ${esc(q.user)}` : ""}</div>
+    `;
+    list.appendChild(div);
+  });
+  const missed = session.questions.filter((q,i)=> {
+    const a = session.answered[i];
+    if (!a) return true;
+    if (a.rated === -1) return false;
+    return !a.correct;
+  });
+  $("reviewMissedBtn").classList.toggle("hidden", missed.length === 0);
+  $("reviewMissedBtn").onclick = () => startQuiz(missed);
+}
+
+$("restartBtn").addEventListener("click", async ()=>{
+  const text = gatherSelectedText();
+  const modes = selectedModes();
+  const count = Math.max(1, Math.min(200, parseInt($("numQuestions").value || "10", 10)));
+  const diff = $("difficulty").value;
+  try{
+    let qs;
+    if (store.apiKey){
+      qs = await generateQuestionsAI(text, modes, count, diff);
+    } else {
+      qs = generateQuestions(text, modes, count, diff);
+    }
+    if (!qs.length){ alert("Couldn't regenerate."); return; }
+    startQuiz(qs);
+  } catch(err){ alert(err.message); }
+});
+$("newMaterialBtn").addEventListener("click", ()=> showView("setup"));
+$("exportResultsBtn").addEventListener("click", ()=>{
+  const rec = store.history[0];
+  if (!rec){ alert("No results yet."); return; }
+  downloadCsv([["Question","Type","Your answer","Correct answer","Result"], ...rec.questions.map(q=>[q.prompt, q.type, q.user, q.answer, q.skipped ? "skipped" : q.correct ? "correct" : "incorrect"])], "studybuddy-results.csv");
+});
+
+function downloadCsv(rows, name){
+  const csv = rows.map(r => r.map(c => {
+    const s = String(c ?? "");
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s;
+  }).join(",")).join("\n");
+  downloadBlob(new Blob([csv], {type:"text/csv"}), name);
+}
+
+// =======================================================================
+// TIMER
+// =======================================================================
+function startTimer(){
+  const mode = $("timerMode").value;
+  stopTimerTick();
+  if (mode === "off"){ session.timer = { mode:"off" }; $("timerDisplay").classList.add("hidden"); return; }
+  const [kind, secStr] = mode.split("-");
+  const secs = parseInt(secStr, 10) * (kind === "total" ? 60 : 1);
+  session.timer = { mode, kind, remaining: secs, handle:null, initial: secs };
+  $("timerDisplay").classList.remove("hidden");
+  tickTimer();
+  session.timer.handle = setInterval(tickTimer, 1000);
+}
+function resetTimerForQuestion(){
+  if (!session.timer || session.timer.mode === "off") return;
+  if (session.timer.kind === "per"){
+    session.timer.remaining = session.timer.initial;
+  }
+  if (!session.timer.handle) session.timer.handle = setInterval(tickTimer, 1000);
+  updateTimerDisplay();
+}
+function tickTimer(){
+  if (!session.timer || session.timer.mode === "off") return;
+  session.timer.remaining--;
+  updateTimerDisplay();
+  if (session.timer.remaining <= 0){
+    stopTimerTick();
+    if (session.timer.kind === "per"){
+      if (!session.currentAnswered) $("skipBtn").click();
+    } else {
+      endQuiz();
+    }
+  }
+}
+function stopTimerTick(){
+  if (session.timer?.handle){ clearInterval(session.timer.handle); session.timer.handle = null; }
+}
+function updateTimerDisplay(){
+  if (!session.timer) return;
+  const r = Math.max(0, session.timer.remaining || 0);
+  const m = Math.floor(r/60), s = r % 60;
+  const el = $("timerDisplay");
+  el.textContent = `${m}:${String(s).padStart(2,"0")}`;
+  el.classList.toggle("low", r <= 10);
+}
+
+// =======================================================================
+// FLASHCARDS (SM-2 lite)
+// =======================================================================
+function flashKey(q){ return q.prompt + "|||" + q.answer; }
+function getCard(q){
+  const k = flashKey(q);
+  if (!store.flash[k]) store.flash[k] = { ease: 2.5, interval: 0, due: 0, reps: 0 };
+  return store.flash[k];
+}
+
+function startFlash(questions){
+  if (!questions || !questions.length){ alert("No cards."); return; }
+  const ranked = questions
+    .map(q => ({ q, c: getCard(q) }))
+    .sort((a,b) => (a.c.due || 0) - (b.c.due || 0));
+  session.flashQueue = ranked.map(x => x.q);
+  session.flashIndex = 0;
+  session.flashRevealed = false;
+  showView("flash");
+  renderFlash();
+}
+function renderFlash(){
+  const q = session.flashQueue[session.flashIndex];
+  if (!q){ endFlash(); return; }
+  $("flashTitle").textContent = `Flashcard ${session.flashIndex + 1}`;
+  $("flashCounter").textContent = `${session.flashIndex + 1} / ${session.flashQueue.length}`;
+  $("flashProgress").style.width = `${(session.flashIndex / session.flashQueue.length) * 100}%`;
+  session.flashRevealed = false;
+  $("flashButtons").classList.add("hidden");
+  renderFlashFace();
+}
+function renderFlashFace(){
+  const q = session.flashQueue[session.flashIndex];
+  if (!q) return;
+  if (!session.flashRevealed){
+    $("flashContent").innerHTML = `<div><div class="badge">${esc(q.type)}</div><div style="margin-top:8px">${esc(q.prompt).replace(/\n/g,"<br>")}</div></div>`;
+  } else {
+    $("flashContent").innerHTML = `<div><div class="badge">Answer</div><div style="margin-top:8px;font-weight:700">${esc(q.answer)}</div>${q.context ? `<div class="context" style="text-align:left;margin-top:10px">${esc([q.context.before,q.context.target,q.context.after].filter(Boolean).join(" "))}</div>` : ""}</div>`;
+  }
+}
+$("flashFace").addEventListener("click", ()=>{
+  session.flashRevealed = !session.flashRevealed;
+  renderFlashFace();
+  $("flashButtons").classList.toggle("hidden", !session.flashRevealed);
+});
+$("flashButtons").addEventListener("click", (e)=>{
+  const btn = e.target.closest("button[data-rate]"); if (!btn) return;
+  const rate = parseInt(btn.dataset.rate, 10);
+  const q = session.flashQueue[session.flashIndex];
+  const c = getCard(q);
+  if (rate === 1){ c.reps = 0; c.interval = 1; }
+  else {
+    c.reps = (c.reps||0) + 1;
+    if (c.reps === 1) c.interval = 1;
+    else if (c.reps === 2) c.interval = 6;
+    else c.interval = Math.round((c.interval || 1) * (c.ease || 2.5));
+  }
+  c.ease = Math.max(1.3, (c.ease || 2.5) + (0.1 - (4 - rate) * (0.08 + (4 - rate) * 0.02)));
+  c.due = Date.now() + c.interval * 24 * 60 * 60 * 1000;
+  saveStore();
+  session.flashIndex++;
+  if (session.flashIndex >= session.flashQueue.length) endFlash();
+  else renderFlash();
+});
+$("flashEndBtn").addEventListener("click", endFlash);
+function endFlash(){
+  showView("setup");
+  alert(`Flashcard session complete — ${session.flashIndex} card${session.flashIndex===1?"":"s"} reviewed.`);
+}
+
+// =======================================================================
+// FAVORITES / HISTORY VIEWS
+// =======================================================================
+function renderFavorites(){
+  const host = $("favList");
+  host.innerHTML = "";
+  if (!store.favorites.length){ host.innerHTML = `<p class="muted">No favorites yet. Thumbs-up a question during a quiz to save it.</p>`; return; }
+  store.favorites.forEach((q,i)=>{
+    const div = document.createElement("div");
+    div.className = "q-item";
+    div.innerHTML = `
+      <div class="q-head">
+        <div class="q-prompt"><span class="badge">${esc(q.type)}</span>${esc(q.prompt).replace(/\n/g,"<br>")}</div>
+        <button class="btn sm ghost bad">Remove</button>
+      </div>
+      <div class="muted" style="margin-top:6px"><strong>Answer:</strong> ${esc(q.answer)}</div>`;
+    div.querySelector("button").addEventListener("click", ()=>{
+      store.favorites.splice(i, 1); saveStore(); renderFavorites();
+    });
+    host.appendChild(div);
+  });
+}
+$("quizFavBtn").addEventListener("click", ()=>{
+  if (!store.favorites.length){ alert("No favorites yet."); return; }
+  startQuiz(store.favorites.slice());
+});
+$("exportFavBtn").addEventListener("click", ()=>{
+  if (!store.favorites.length){ alert("No favorites yet."); return; }
+  downloadBlob(new Blob([JSON.stringify({app:"StudyBuddy", version:2, created:new Date().toISOString(), questions: store.favorites}, null, 2)], {type:"application/json"}), "studybuddy-favorites.json");
+});
+$("clearFavBtn").addEventListener("click", ()=>{
+  if (!confirm("Clear all favorites?")) return;
+  store.favorites = []; saveStore(); renderFavorites();
+});
+
+function renderHistory(){
+  const host = $("histList");
+  host.innerHTML = "";
+  if (!store.history.length){ host.innerHTML = `<p class="muted">No past sessions yet.</p>`; return; }
+  store.history.forEach((rec)=>{
+    const div = document.createElement("div");
+    div.className = "q-item";
+    const d = new Date(rec.date);
+    const pct = rec.total ? Math.round(rec.correct / rec.total * 100) : 0;
+    div.innerHTML = `
+      <div class="q-head">
+        <div class="q-prompt"><strong>${d.toLocaleString()}</strong><div class="muted" style="margin-top:4px">${rec.total} questions · ${rec.correct} correct · ${rec.incorrect} wrong · ${rec.skipped} skipped · ${pct}%</div></div>
+        <div style="display:flex;gap:4px">
+          <button class="btn sm ghost" data-act="view">View</button>
+          <button class="btn sm ghost" data-act="redo">Redo missed</button>
+        </div>
+      </div>`;
+    div.querySelector('[data-act="view"]').addEventListener("click", ()=> showResults(rec));
+    div.querySelector('[data-act="redo"]').addEventListener("click", ()=>{
+      const missed = rec.questions.filter(q => !q.correct && q.rated !== -1).map(q => ({ ...q }));
+      if (!missed.length){ alert("Nothing to redo from that session."); return; }
+      startQuiz(missed);
+    });
+    host.appendChild(div);
+  });
+}
+$("exportHistBtn").addEventListener("click", ()=>{
+  if (!store.history.length){ alert("No history yet."); return; }
+  const rows = [["Date","Total","Correct","Incorrect","Skipped","Accuracy %"]];
+  store.history.forEach(r=>{
+    rows.push([new Date(r.date).toISOString(), r.total, r.correct, r.incorrect, r.skipped, r.total ? Math.round(r.correct/r.total*100) : 0]);
+  });
+  downloadCsv(rows, "studybuddy-history.csv");
+});
+$("clearHistBtn").addEventListener("click", ()=>{
+  if (!confirm("Clear all session history?")) return;
+  store.history = []; saveStore(); renderHistory();
+});
+
+// =======================================================================
+// PRINT WORKSHEET
+// =======================================================================
+function printWorksheet(questions){
+  if (!questions.length){ alert("No questions to print."); return; }
+  const w = window.open("", "_blank");
+  const qhtml = questions.map((q,i)=>`
+    <div class="print-question">
+      <h4>${i+1}. [${q.type}] ${esc(q.prompt).replace(/\n/g,"<br>")}</h4>
+      ${q.options ? `<ol type="A">${q.options.map(o=>`<li>${esc(o)}</li>`).join("")}</ol>` : `<p>Answer: _______________________________</p>`}
+    </div>`).join("");
+  const akey = questions.map((q,i)=>`<li>${esc(q.answer)}</li>`).join("");
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>StudyBuddy worksheet</title>
+    <style>body{font-family:sans-serif;max-width:720px;margin:40px auto;padding:0 20px;color:#000}h1{font-size:1.4rem}.print-question{margin-bottom:14px;page-break-inside:avoid}h4{margin:0 0 4px}ol{margin-top:4px}.akey{margin-top:40px;page-break-before:always}</style>
+    </head><body>
+    <h1>StudyBuddy worksheet</h1>
+    <p><em>${new Date().toLocaleString()} — ${questions.length} questions</em></p>
+    ${qhtml}
+    <div class="akey"><h2>Answer key</h2><ol>${akey}</ol></div>
+    </body></html>`);
+  w.document.close();
+  setTimeout(()=> w.print(), 500);
+}
+
+// =======================================================================
+// KEYBOARD SHORTCUTS
+// =======================================================================
+document.addEventListener("keydown", (e)=>{
+  const tag = (document.activeElement?.tagName || "").toLowerCase();
+  const typing = tag === "input" || tag === "textarea" || tag === "select";
+
+  if (e.key === "t" && !typing){ setTheme(store.theme === "light" ? "dark" : "light"); return; }
+  if (e.key === "Escape"){
+    if (!$("view-quiz").classList.contains("hidden")) endQuiz();
+    else if (!$("view-flash").classList.contains("hidden")) endFlash();
+    return;
+  }
+  if (!$("view-quiz").classList.contains("hidden")){
+    const q = session.questions[session.index];
+    if (!q) return;
+    if (/^[1-9]$/.test(e.key) && !session.currentAnswered && (q.type === "mcq" || q.type === "tf")){
+      const idx = parseInt(e.key, 10) - 1;
+      const opts = $$(".option", $("answerArea"));
+      if (opts[idx]){ opts[idx].click(); e.preventDefault(); }
+      return;
+    }
+    if (e.key === "Enter" && !session.currentAnswered){ $("submitBtn").click(); return; }
+    if ((e.key === "n" || e.key === "ArrowRight") && session.currentAnswered && !typing){ $("nextBtn").click(); return; }
+    if (e.key === "s" && !session.currentAnswered && !typing){ $("skipBtn").click(); return; }
+    if (e.key === "u" && session.currentAnswered && !typing){ rateCurrent(1); return; }
+    if (e.key === "d" && session.currentAnswered && !typing){ rateCurrent(-1); return; }
+  }
+  if (!$("view-flash").classList.contains("hidden")){
+    if (e.key === " " && !typing){ e.preventDefault(); $("flashFace").click(); return; }
+    if (/^[1-4]$/.test(e.key) && session.flashRevealed){
+      const btn = $$("#flashButtons button")[parseInt(e.key,10)-1];
+      if (btn){ btn.click(); e.preventDefault(); }
+    }
+  }
+});
+
+// =======================================================================
+// BOOT
+// =======================================================================
+renderSourceList();
+renderSections();
+updateApiIndicator();
+showView("setup");
+</script>
+</body>
+</html>
